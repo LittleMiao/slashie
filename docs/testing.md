@@ -14,7 +14,7 @@ is a release gate, not a push gate.
 
 Two layers, by [design](DESIGN.md):
 
-1. **Automated (`cargo test`)** — mock transport, fake Lark CLI, fake route
+1. **Automated (`cargo test` and provider adapter checks)** — mock transport, fake Lark CLI, fake route
    commands. No network, isolated state, deterministic. This layer is the
    regression contract: a user story with no row below is not protected.
 2. **Live acceptance** — `scripts/test_feishu_coverage.py` and the Doubao
@@ -52,6 +52,8 @@ Two layers, by [design](DESIGN.md):
 | Topic reply stays in its thread and its session | `runtime::topic_reply_maps_to_its_own_session_and_thread_reply`, `lark::reply_in_thread_passes_the_flag` |
 | Commands in one conversation run in order; conversations run in parallel | `mailbox::same_conversation_runs_in_order_different_conversations_interleave`, `mailbox::conversations_progress_in_parallel` |
 | Queue caps: bursts stay bounded, overflow is left for later scans, nothing claimed is stranded | `mailbox::full_mailbox_reports_full_and_new_conversations_exhaust`, `runtime::same_conversation_burst_is_capped_at_the_mailbox_not_silently_lost`, `runtime::queue_bound_leaves_candidates_unclaimed`, `runtime::conversation_slots_cap_claims_without_stranding_them` |
+| Traex forwards the literal combined prompt, keeps native permissions/model defaults, closes stdin, and resumes the exact chat/topic ID across adapter restarts | `python3 scripts/test_traex_adapter.py`: first/resume argv, prompt/model literals, fallback and isolation tests ([Traex CLI](traex.md)) |
+| Traex failures, missing or changed IDs, malformed JSONL and incomplete turns never create or replace a session marker | `python3 scripts/test_traex_adapter.py`: failure matrix, invalid saved marker, missing executable/workspace tests |
 
 ## Duplicates, claims, and recovery
 
