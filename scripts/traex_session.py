@@ -83,6 +83,12 @@ def main():
             raise ValueError("No prompt supplied")
         cli = (os.environ.get("TRAEX_CLI") or shutil.which("traex")
                or str(Path.home() / ".local/bin/traex"))
+        sandbox = os.environ.get("TRAEX_SANDBOX")
+        if sandbox and sandbox not in ("read-only", "workspace-write", "danger-full-access"):
+            raise ValueError("Invalid TRAEX_SANDBOX; use read-only, workspace-write or danger-full-access")
+        command = [cli]
+        if sandbox:
+            command.extend(["--sandbox", sandbox])
         expected_id = None
         if os.environ.get("SLASHIE_CONTINUE") == "1":
             try:
@@ -90,9 +96,9 @@ def main():
             except (OSError, ValueError, KeyError, TypeError) as error:
                 raise ValueError("Saved Traex session is missing or invalid; reset this conversation first") from error
             # resume has no -C option; the working root belongs to the top-level CLI.
-            command = [cli, "-C", str(workspace), "exec", "resume"]
+            command.extend(["-C", str(workspace), "exec", "resume"])
         else:
-            command = [cli, "exec", "-C", str(workspace)]
+            command.extend(["exec", "-C", str(workspace)])
         command.extend(["--json", "--skip-git-repo-check"])
         model = os.environ.get("TRAEX_MODEL")
         if model:

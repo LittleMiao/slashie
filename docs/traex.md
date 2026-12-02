@@ -44,9 +44,25 @@ For example, set these values in the trusted route command:
 TRAEX_CLI="/absolute/path/to/traex" TRAEX_MODEL="Native Model Name" python3 "/absolute/path/to/slashie/scripts/traex_session.py"
 ```
 
-The adapter adds no permission, sandbox, approval, hook-trust, tool-allowlist,
-or authentication flags. Existing native configuration and permission defaults
-remain in force; a denied operation is not retried with elevated access.
+`TRAEX_SANDBOX` optionally selects `read-only`, `workspace-write` or
+`danger-full-access` through the native top-level `--sandbox` option on both
+first and resumed calls. Unset or empty adds no sandbox flag and preserves
+the native default. Other values fail before launching the CLI. Only set this
+in the trusted local route configuration, never from incoming message text.
+
+For explicitly authorized local Mac execution without the OS sandbox:
+
+```sh
+TRAEX_SANDBOX=danger-full-access python3 "/absolute/path/to/slashie/scripts/traex_session.py"
+```
+
+This mode allows tools to access files and the network with the operator's
+Mac user permissions, including existing Keychain credentials. It is not
+workspace isolation and must be an explicit operator choice. It does not
+downgrade the Keychain, export credentials or change the account identity.
+The adapter adds no approval-bypass, permission-mode, hook-trust, tool-allowlist
+or authentication flags; native command rules remain in force. A denied
+operation never triggers an automatic sandbox change or elevated retry.
 
 ## Input and continuation
 
@@ -60,8 +76,8 @@ or a permission grant; any context read needs the agent's authorized tools.
 The native invocation shapes are:
 
 ```sh
-traex exec -C DIR --json --skip-git-repo-check [--model MODEL] -- PROMPT
-traex -C DIR exec resume --json --skip-git-repo-check [--model MODEL] -- SESSION_ID PROMPT
+traex [--sandbox MODE] exec -C DIR --json --skip-git-repo-check [--model MODEL] -- PROMPT
+traex [--sandbox MODE] -C DIR exec resume --json --skip-git-repo-check [--model MODEL] -- SESSION_ID PROMPT
 ```
 
 `exec resume --help` has no `-C` option, so resumed calls put it before `exec`.
@@ -119,7 +135,9 @@ python3 scripts/check_docs.py
 
 The fake provider verifies complete first/resume argv (therefore native
 permission/model defaults), literal metacharacters and source/preamble,
-explicit model names, closed stdin, chat/topic isolation, exact continuation
+explicit model names, opt-in sandbox modes on first and resumed calls, rejection
+of invalid sandbox values before launch, closed stdin, chat/topic isolation,
+exact continuation
 across fresh adapter processes, private marker permissions, and the failure
 matrix. It does not call Feishu or use provider credentials.
 
@@ -149,3 +167,13 @@ answer `apricot-7392`, both exit zero, unchanged UUID, marker mode `0600`, and
 no adapter transcript files. Native session persistence is expected. This evidence proves
 local CLI continuation only, not live Slashie ingress, messaging, Linux/Windows
 provider availability or send-as-user access.
+
+An explicitly authorized macOS check with CLI `0.218.0` used the configured
+route command and `TRAEX_SANDBOX=danger-full-access` in a new synthetic workspace.
+Both first and exact-ID resumed calls exited zero and recorded the native
+`danger-full-access` sandbox policy, with the default model and approval policy
+unchanged. The resumed turn remembered the invented first-turn code and ran
+only `lark-cli auth status --json --verify` as its diagnostic: the existing user
+identity verified, its token was valid and the macOS Keychain key was available.
+No Keychain downgrade, credential export or Feishu message send was performed.
+This verifies local credential access, not message delivery.

@@ -118,6 +118,35 @@ class TraexAdapterTests(unittest.TestCase):
                 self.assertFalse((self.workspace / "injected").exists())
                 self.assertFalse((self.work / "injected").exists())
 
+    def test_explicit_sandbox_on_first_and_resumed_calls(self):
+        for sandbox in ("", "read-only", "workspace-write", "danger-full-access"):
+            self.env["TRAEX_SANDBOX"] = sandbox
+            prefix = ["--sandbox", sandbox] if sandbox else []
+            for continuing in ("0", "1"):
+                with self.subTest(sandbox=sandbox, continuing=continuing):
+                    self.env["SLASHIE_CONTINUE"] = continuing
+                    self.run_adapter()
+                    expected = (["-C", str(self.workspace), "exec", "resume"]
+                                if continuing == "1" else ["exec", "-C", str(self.workspace)])
+                    expected += ["--json", "--skip-git-repo-check", "--"]
+                    if continuing == "1":
+                        expected.append(FIRST_ID)
+                    expected.append(self.env["SLASHIE_PROMPT"])
+                    self.assertEqual(json.loads(self.capture.read_text())["argv"], prefix + expected)
+
+    def test_invalid_sandbox_never_launches_or_changes_marker(self):
+        original = '{"session_id": "' + FIRST_ID + '"}\n'
+        self.marker().write_text(original)
+        for sandbox in (" ", "default", "--dangerously-bypass-approvals-and-sandbox",
+                        "danger-full-access; touch injected"):
+            for continuing in ("0", "1"):
+                with self.subTest(sandbox=sandbox, continuing=continuing):
+                    self.env.update(TRAEX_SANDBOX=sandbox, SLASHIE_CONTINUE=continuing)
+                    result = self.run_adapter(2)
+                    self.assertIn("Invalid TRAEX_SANDBOX", result.stderr)
+                    self.assertFalse(self.capture.exists())
+                    self.assertEqual(self.marker().read_text(), original)
+
     def test_args_fallback_only_when_prompt_is_absent(self):
         del self.env["SLASHIE_PROMPT"]
         self.env["SLASHIE_ARGS"] = "  fallback\nliteral data  \n"
