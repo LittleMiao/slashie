@@ -14,8 +14,8 @@ is a release gate, not a push gate.
 
 Two layers, by [design](DESIGN.md):
 
-1. **Automated (`cargo test` and provider adapter checks)** — mock transport, fake Lark CLI, fake route
-   commands. No network, isolated state, deterministic. This layer is the
+1. **Automated (`cargo test` and Python adapter tests)** — mock transport,
+   fake Lark CLI, fake route commands. No network, isolated state, deterministic. This layer is the
    regression contract: a user story with no row below is not protected.
 2. **Live acceptance** — `scripts/test_feishu_coverage.py` and the Doubao
    session acceptance ([Doubao CLI](doubao.md)) against real Feishu and real
