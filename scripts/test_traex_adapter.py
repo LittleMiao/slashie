@@ -147,6 +147,36 @@ class TraexAdapterTests(unittest.TestCase):
                     self.assertFalse(self.capture.exists())
                     self.assertEqual(self.marker().read_text(), original)
 
+    def test_official_ecosystem_on_first_and_resumed_calls(self):
+        for ecosystem in ("", "0", "1"):
+            self.env["TRAEX_ECOSYSTEM"] = ecosystem
+            for sandbox in ("", "danger-full-access"):
+                self.env["TRAEX_SANDBOX"] = sandbox
+                prefix = ["--enable", "trae_ecosystem"] if ecosystem == "1" else []
+                if sandbox:
+                    prefix += ["--sandbox", sandbox]
+                for continuing in ("0", "1"):
+                    with self.subTest(ecosystem=ecosystem, sandbox=sandbox, continuing=continuing):
+                        self.env["SLASHIE_CONTINUE"] = continuing
+                        self.run_adapter()
+                        args = json.loads(self.capture.read_text())["argv"]
+                        self.assertEqual(args[:len(prefix)], prefix)
+                        self.assertEqual(args[len(prefix)], "-C" if continuing == "1" else "exec")
+                        self.assertEqual(args.count("--enable"), 1 if ecosystem == "1" else 0)
+                        self.assertEqual(json.loads(self.marker().read_text())["session_id"], FIRST_ID)
+
+    def test_invalid_ecosystem_never_launches_or_changes_marker(self):
+        original = '{"session_id": "' + FIRST_ID + '"}\n'
+        self.marker().write_text(original)
+        for ecosystem in (" ", "true", "2", "1; touch injected"):
+            for continuing in ("0", "1"):
+                with self.subTest(ecosystem=ecosystem, continuing=continuing):
+                    self.env.update(TRAEX_ECOSYSTEM=ecosystem, SLASHIE_CONTINUE=continuing)
+                    result = self.run_adapter(2)
+                    self.assertIn("Invalid TRAEX_ECOSYSTEM", result.stderr)
+                    self.assertFalse(self.capture.exists())
+                    self.assertEqual(self.marker().read_text(), original)
+
     def test_args_fallback_only_when_prompt_is_absent(self):
         del self.env["SLASHIE_PROMPT"]
         self.env["SLASHIE_ARGS"] = "  fallback\nliteral data  \n"

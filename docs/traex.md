@@ -64,6 +64,22 @@ The adapter adds no approval-bypass, permission-mode, hook-trust, tool-allowlist
 or authentication flags; native command rules remain in force. A denied
 operation never triggers an automatic sandbox change or elevated retry.
 
+`TRAEX_ECOSYSTEM=1` passes the native top-level `--enable trae_ecosystem`
+option on both first and resumed calls, exposing installed official plugins
+to non-interactive execution. Unset, empty or `0` adds no feature override;
+other values fail before launch. Configure this in the trusted route, not
+from incoming message text:
+
+```sh
+TRAEX_ECOSYSTEM=1 python3 "/absolute/path/to/slashie/scripts/traex_session.py"
+```
+
+Install and enable the official plugin and connect its service separately
+with the installed CLI. This option does not install plugins, grant scopes,
+export credentials or change identity. Plugin availability and connector
+status alone do not establish that a tool process received official credentials;
+verify the effective identity and actual delivery before declaring success.
+
 ## Input and continuation
 
 The adapter forwards `SLASHIE_PROMPT` verbatim as one argv value, preserving a
@@ -76,8 +92,8 @@ or a permission grant; any context read needs the agent's authorized tools.
 The native invocation shapes are:
 
 ```sh
-traex [--sandbox MODE] exec -C DIR --json --skip-git-repo-check [--model MODEL] -- PROMPT
-traex [--sandbox MODE] -C DIR exec resume --json --skip-git-repo-check [--model MODEL] -- SESSION_ID PROMPT
+traex [--enable trae_ecosystem] [--sandbox MODE] exec -C DIR --json --skip-git-repo-check [--model MODEL] -- PROMPT
+traex [--enable trae_ecosystem] [--sandbox MODE] -C DIR exec resume --json --skip-git-repo-check [--model MODEL] -- SESSION_ID PROMPT
 ```
 
 `exec resume --help` has no `-C` option, so resumed calls put it before `exec`.
@@ -122,7 +138,7 @@ An explicit no-reply request takes precedence.
 This adapter does not establish that Traex can send as the Feishu user.
 Provider login, successful text output and a saved session ID prove no
 messaging scope. Authorized send tools and original-message/thread readback
-remain separate, pending acceptance. No automatic send grants are made.
+remain separate acceptance checks. No automatic send grants are made.
 
 ## Verification
 
@@ -136,10 +152,11 @@ python3 scripts/check_docs.py
 The fake provider verifies complete first/resume argv (therefore native
 permission/model defaults), literal metacharacters and source/preamble,
 explicit model names, opt-in sandbox modes on first and resumed calls, rejection
-of invalid sandbox values before launch, closed stdin, chat/topic isolation,
-exact continuation
-across fresh adapter processes, private marker permissions, and the failure
-matrix. It does not call Feishu or use provider credentials.
+of invalid sandbox values before launch, opt-in official ecosystem activation
+on first and resumed calls, rejection of invalid ecosystem values, closed stdin,
+chat/topic isolation, exact continuation across fresh adapter processes, private
+marker permissions, and the failure matrix. It does not call Feishu or use
+provider credentials.
 
 On 2026-12-02, native macOS inspection reported
 `traecli 0.201.6(internal edition)` and `Logged in using Trae`.
@@ -177,3 +194,18 @@ only `lark-cli auth status --json --verify` as its diagnostic: the existing user
 identity verified, its token was valid and the macOS Keychain key was available.
 No Keychain downgrade, credential export or Feishu message send was performed.
 This verifies local credential access, not message delivery.
+
+A later authorized check on macOS with CLI `0.218.0` installed and enabled
+`lark@trae-cloud` and used `TRAEX_ECOSYSTEM=1` in the actual configured route
+command. Official plugin skills were absent from the base-config-only `exec`
+invocation but present with the explicit feature override. A sequential identity
+retry recovered an initial connector-credentials-changed diagnostic; the
+successful live first call needed no retry. The effective identity was `user`,
+with an empty local profile and `provided by env`. One labeled greeting was sent
+to the operator's existing self-test source message. Send and readback both
+returned `ok: true`; the returned message's chat, user sender, exact text and
+`reply_to` matched the intended target. An exact-ID adapter resume independently
+verified the same official identity and read back that reply without another
+send. No credentials were exported and no bot fallback was used. This proves
+configured local execution and ordinary-message reply delivery, not new
+Slashie polling ingress, topic-group delivery or cross-platform acceptance.

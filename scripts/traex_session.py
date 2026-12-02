@@ -86,7 +86,12 @@ def main():
         sandbox = os.environ.get("TRAEX_SANDBOX")
         if sandbox and sandbox not in ("read-only", "workspace-write", "danger-full-access"):
             raise ValueError("Invalid TRAEX_SANDBOX; use read-only, workspace-write or danger-full-access")
+        ecosystem = os.environ.get("TRAEX_ECOSYSTEM", "")
+        if ecosystem not in ("", "0", "1"):
+            raise ValueError("Invalid TRAEX_ECOSYSTEM; use 0 or 1")
         command = [cli]
+        if ecosystem == "1":
+            command.extend(["--enable", "trae_ecosystem"])
         if sandbox:
             command.extend(["--sandbox", sandbox])
         expected_id = None
