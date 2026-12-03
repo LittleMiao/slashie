@@ -8,8 +8,8 @@ description: Independent TraeCode provider adapter with exact session continuati
 
 [`scripts/traex_session.py`](../scripts/traex_session.py) connects the existing
 [conversation workspace](DESIGN.md#chat-sessions) to Traex (TraeCode CLI,
-also exposed as `traecli`). It is an independent provider adapter; it changes
-neither the stock routes nor the runtime, shell, or Feishu transport.
+also exposed as `traecli`). It is an independent provider adapter and adds
+one stock route; it does not change the runtime, shell, or Feishu transport.
 
 ## Configuration
 
@@ -18,10 +18,19 @@ Use the installed CLI's existing login. Check `traex --version` and
 adapter-initiated login or another identity. Credentials remain in the CLI's
 store. Python 3 is required.
 
-Add the default entry explicitly; the prefix can be changed:
+New installations include `/traex` in `config.json`. The binary writes the
+adapter to `~/.slashie/scripts/traex_session.py` on startup, so the stock route
+works without a repository checkout. The stock command is:
 
 ```sh
-slashie route add /traex --session chat --timeout 120 --cmd 'python3 "/absolute/path/to/slashie/scripts/traex_session.py"'
+python3 "$HOME/.slashie/scripts/traex_session.py"
+```
+
+Existing configurations created before this route was added keep their saved
+routes. Add the entry once; the prefix can be changed:
+
+```sh
+slashie route add /traex --session chat --timeout 3600 --cmd 'python3 "$HOME/.slashie/scripts/traex_session.py"'
 ```
 
 Use absolute interpreter/script paths, or include the interpreter directory in
